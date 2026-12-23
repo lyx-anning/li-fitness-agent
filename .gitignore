@@ -1,0 +1,74 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### macOS ###
+# 三个 .DS_Store 曾被提交进仓库（src/、src/main/、memory/ 下各一个），
+# 开源前必须 git rm --cached 摘掉，否则每次 Finder 浏览目录都会产生脏改动
+**/.DS_Store
+
+# Qoder 索引配置，纯本地工具噪音（内容为空也不公开，避免混入 IDE 专属文件）
+.qoderignore
+
+/tmp/
+
+### 本地私密配置（禁止提交）###
+application-local.yml
+src/main/resources/application-local.yml
+application-dev.yml
+src/main/resources/application-dev.yml
+application-test.yml
+src/main/resources/application-test.yml
+# application-prod.yml 故意随仓库公开：逐行确认过不含任何真实凭据，DB/MAIL/JWT/CORS
+# 全为 ${ENV} 占位、域名写 your-domain.com。若继续忽略，别人 clone 后 compose 里的
+# SPRING_PROFILES_ACTIVE=prod 会直接找不到 profile 而跑不起来。
+
+### 线上运维信息（含服务器 IP / 口令 / 发版细节，仅本地保留）###
+.env
+deploy/RELEASE.md
+
+# docs 只公开 README 引用的那一张架构图 PNG，其余一律私藏：
+#   *.md   发版手册、部署安全清单、限流/RAG 调优记录（含真实服务器 IP 与口令线索）
+#   *.drawio  架构图可编辑源文件（内容比 PNG 更完整，且随每次改图变动，无公开价值）
+#   *.svg  未被任何文档引用的旧图
+# 必须写成 docs/* + 逐层 ! 反选：直接忽略 docs/ 目录会让 ! 反选其中的文件失效
+docs/*
+!docs/images/
+docs/images/*
+!docs/images/architecture.png
+
+### RAG 知识库文档（自有内容不入库，仅公开一份 sample 供复现灌库）###
+# 用 document/* 而不是 document/：忽略目录本身会让 ! 反选失效，
+# Git 无法在被忽略的目录内重新包含文件
+src/main/resources/document/*
+!src/main/resources/document/sample-*.md

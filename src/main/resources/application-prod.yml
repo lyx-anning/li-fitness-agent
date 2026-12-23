@@ -1,0 +1,29 @@
+rag:
+  enable: true
+
+spring:
+  autoconfigure:
+    exclude:
+      # 只排除 pgvector 自动建表（已用 PgVectorVectorStoreConfig 手动装配）；
+      # 不再排除 DataSourceAutoConfiguration，否则没有数据源、MyBatis 连不上库
+      - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
+
+# 生产安全：默认关闭自助注册（含微信首登建号），仅允许预置账号登录；临时开放用 AUTH_REGISTER_ENABLED=true 覆盖
+auth:
+  register-enabled: ${AUTH_REGISTER_ENABLED:false}
+  # 生产开启验证码防爆破：登录失败≥5 次强制验码，注册必带；本地调试可 AUTH_CAPTCHA_ENABLED=false 临时关
+  captcha:
+    enabled: ${AUTH_CAPTCHA_ENABLED:true}
+
+# 生产安全：跨域白名单（前后端经 Nginx 同源部署时正常不需要跨域；独立域名用 CORS_ALLOWED_ORIGINS 覆盖，逗号分隔）
+cors:
+  allowed-origin-patterns: ${CORS_ALLOWED_ORIGINS:https://your-domain.com}
+
+# 生产关闭接口文档，避免公网暴露全部接口清单
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+knife4j:
+  enable: false

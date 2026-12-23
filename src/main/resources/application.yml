@@ -1,0 +1,122 @@
+spring:
+  application:
+    name: li-fitness-agent
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  ai:
+    chat:
+      client:
+        tool-calling:
+          # 开启后 ChatClient 自动执行工具调用（主聊天的 save_user_profile 依赖此）；
+          # FitManus 使用独立的手动 ReAct 循环，不受此开关影响
+          enabled: true
+    dashscope:
+      api-key: ${DASHSCOPE_API_KEY}
+      chat:
+        options:
+          # 用别名 qwen-plus（当前能力等同 qwen-plus-2025-12-01）而不是固定快照 qwen-plus-2025-01-25：
+          # 官方《上下文缓存》的受支持模型列表只列了别名，旧快照不在列表内，隐式缓存拿不到。
+          # 代价一是别名会随官方升级漂移（行为不完全可复现），二是它改为阶梯计价：
+          # 输入 >128K 时单价从 0.8 元涨到 2.4/4.8 元，而旧快照恒定 0.8 元。实测本项目
+          # 单次请求约 3.2K token，离 128K 很远，风险可忽略；长上下文场景需重新评估。
+          # 回退无需重建镜像：服务器 .env 写 CHAT_MODEL=qwen-plus-2025-01-25 后 up -d backend
+          model: ${CHAT_MODEL:qwen-plus}
+#    mcp:
+#      client:
+#        sse:
+#          connections:
+#            server1:
+#              url: http://localhost:8127
+#        stdio:
+#          servers-configuration: classpath:mcp/mcp-servers.json
+  mail:
+    host: smtp.163.com
+    port: 465
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+server:
+  port: 8123
+  servlet:
+    context-path: /api
+# 登录/注册图形验证码：登录渐进式（同 用户名+IP 失败达 threshold 次后强制），注册必带；本地默认关闭（application-local.yml）
+auth:
+  captcha:
+    enabled: ${AUTH_CAPTCHA_ENABLED:true}
+    threshold: ${AUTH_CAPTCHA_THRESHOLD:5}
+    window-minutes: 15
+    ttl-seconds: 180
+
+# springdoc-openapi
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: 'default'
+      paths-to-match: '/**'
+      packages-to-scan: com.seldon.fitnessagent.controller
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+# knife4j
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+logging:
+  level:
+    org.springframework.ai: DEBUG
+    org.springframework.web.client: DEBUG
+    com.alibaba.cloud.ai: DEBUG
+
+search-api:
+  # 联网搜索工具开关：true 时才装载 WebSearchTool 并进模型工具清单
+  enabled: ${SEARCH_API_ENABLED:false}
+  api-key: ${SEARCH_API_KEY}
+
+rag:
+  document-location: ${RAG_DOCUMENT_LOCATION:classpath:document/*.md}
+  # 应用启动后自动灌库；置为 false 则仅通过 POST /rag/reindex 手动触发
+  auto-index-on-startup: ${RAG_AUTO_INDEX:true}
+
+jwt:
+  # 是否启用 JWT 鉴权；生产/开发默认开启，本地可在 application-local.yml 置 false 免带 token
+  enabled: ${JWT_ENABLED:true}
+  # HS256 要求密钥 >= 32 字节。故意不设默认值：未配 JWT_SECRET 时 JwtService 构造校验直接
+  # 拒启（fail-fast），避免静默用库内公开密钥被伪造 ADMIN token；
+  # 生产用 openssl rand -base64 48 生成后写入 .env，local/dev 在各自 profile 里配开发密钥
+  secret: ${JWT_SECRET:}
+  expire-minutes: ${JWT_EXPIRE_MINUTES:120}
+  issuer: li-fitness-agent
+
+# 接口 QPS 限流（Bucket4j 进程内令牌桶）
+ratelimit:
+  enabled: ${RATELIMIT_ENABLED:true}
+  user:
+    capacity: ${RATELIMIT_USER_CAPACITY:30}       # 突发上限
+    refill-tokens: ${RATELIMIT_USER_REFILL:10}    # 每 refill-seconds 秒补的令牌
+    refill-seconds: ${RATELIMIT_USER_PERIOD:1}
+  ip:
+    enabled: ${RATELIMIT_IP_ENABLED:true}         # 未登录接口（/auth/**）按 IP 防爆破
+    capacity: ${RATELIMIT_IP_CAPACITY:10}
+    refill-tokens: ${RATELIMIT_IP_REFILL:2}
+    refill-seconds: ${RATELIMIT_IP_PERIOD:1}
+
+# Token 每日配额（存 PG 计数表，控 LLM 成本）
+quota:
+  enabled: ${QUOTA_ENABLED:true}
+  daily-token-limit: ${QUOTA_DAILY_TOKEN_LIMIT:2000}

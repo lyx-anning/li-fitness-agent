@@ -1,0 +1,20 @@
+# 离线 Mock 模式：不调用任何大模型，用固定脚本返回，供零 token 联调前端渲染 / SSE / 智能体链路。
+# 启用方式：--spring.profiles.active=local,mock
+#   local：关闭 JWT、注入默认用户；mock：顶替聊天模型 + 排除 DashScope 聊天自动配置。
+spring:
+  autoconfigure:
+    exclude:
+      # 排除后容器里不再有真实 DashScopeChatModel，避免与 mock 的 ChatModel 冲突
+      - com.alibaba.cloud.ai.autoconfigure.dashscope.DashScopeChatAutoConfiguration
+      # 必须一并排除：DashScopeAgentAutoConfiguration 依赖 chat 自动配置注册的 DashScopeChatProperties，
+      # 只排 chat 会让它因找不到该 bean 启动失败（spring-ai-alibaba 1.0.0.2）。项目未使用 DashScope Agent。
+      - com.alibaba.cloud.ai.autoconfigure.dashscope.DashScopeAgentAutoConfiguration
+
+llm:
+  mock:
+    enabled: true
+    # 脚本内容：answer（规范 Markdown）| markdown-broken（畸形，测前端归一化）| plan-chart（含 ```plan/```chart）
+    # 可用环境变量覆盖：LLM_MOCK_SCRIPT=plan-chart
+    script: ${LLM_MOCK_SCRIPT:answer}
+    # 流式每块推送间隔（毫秒），调打字机手感；设 0 近似一次性返回
+    stream-chunk-delay-ms: ${LLM_MOCK_CHUNK_DELAY:60}

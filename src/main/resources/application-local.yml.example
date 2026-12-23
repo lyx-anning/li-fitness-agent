@@ -1,0 +1,59 @@
+# 本地开发配置样例：复制为 application-local.yml 后填入自己的值。
+#   cp src/main/resources/application-local.yml.example src/main/resources/application-local.yml
+# application-local.yml 已被 .gitignore 排除，务必不要把真实密钥写进任何会被提交的文件。
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/li_fitness_agent?currentSchema=public
+    username: postgres
+    password: <你的本地 pg 密码>
+  ai:
+    dashscope:
+      # 阿里云百炼控制台获取；不配真实 key 时改用 --spring.profiles.active=local,mock 零密钥体验
+      api-key: <你的 DashScope API Key>
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        dimensions: 1536
+        distance-type: COSINE_DISTANCE
+        max-document-batch-size: 10000
+  mail:
+    # 邮件工具（MailTool）用；不需要可整段删除，删后相关工具调用会失败但不影响启动
+    username: <SMTP 账号，如 you@example.com>
+    password: <SMTP 授权码，非登录密码>
+
+search-api:
+  api-key: <联网搜索接口 key；不用 WebSearchTool 可留空>
+
+# 登录/注册验证码：本地联调想免取码就设 false
+auth:
+  captcha:
+    enabled: false
+
+# 本地调试：enabled=false 时拦截器自动注入下方默认用户，请求无需携带 Authorization
+jwt:
+  enabled: false
+  # 关闭 jwt 时可不填；开启时必须配够 32 字节，否则拒启
+  secret: <随机字符串，至少 32 字节>
+  default-user-id: 1
+  default-username: localtest
+  default-role: USER
+
+rag:
+  enable: true
+  admin-token: ${RAG_ADMIN_TOKEN:}
+  index:
+    batch-size: 5
+    batch-delay-ms: 1000
+
+# 对话记忆窗口与滚动摘要：仓库自带 document/sample-*.md，够跑通灌库与检索
+fit:
+  chat:
+    memory:
+      max-window-messages: 20
+      max-window-tokens: 3000
+      summary-enabled: true
+      summary-trigger-messages: 10
+      summary-trigger-tokens: 1200
+      summary-max-messages: 50
+      summary-max-output-chars: 1200
+      summary-model: qwen-flash
