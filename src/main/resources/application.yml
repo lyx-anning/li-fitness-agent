@@ -22,7 +22,7 @@ spring:
           # 输入 >128K 时单价从 0.8 元涨到 2.4/4.8 元，而旧快照恒定 0.8 元。实测本项目
           # 单次请求约 3.2K token，离 128K 很远，风险可忽略；长上下文场景需重新评估。
           # 回退无需重建镜像：服务器 .env 写 CHAT_MODEL=qwen-plus-2025-01-25 后 up -d backend
-          model: ${CHAT_MODEL:qwen-plus}
+          model: ${CHAT_MODEL:qwen-flash}
 #    mcp:
 #      client:
 #        sse:
@@ -119,4 +119,4 @@ ratelimit:
 # Token 每日配额（存 PG 计数表，控 LLM 成本）
 quota:
   enabled: ${QUOTA_ENABLED:true}
-  daily-token-limit: ${QUOTA_DAILY_TOKEN_LIMIT:2000}
+  daily-token-limit: ${QUOTA_DAILY_TOKEN_LIMIT:200000}
